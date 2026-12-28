@@ -29,6 +29,7 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks
+  PACKAGE_NAME: tech-cloud-bp-pythoninbuild-buildpacks
   PACK_VERSION: "0.41.0"
 
 concurrency:
@@ -93,6 +94,24 @@ jobs:
         run: |
           docker buildx imagetools create -t "${REGISTRY}/${IMAGE_NAME}:latest" \
             "${REGISTRY}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}"
+
+      # The package is linked to this (public) repository: a workflow of this repo
+      # is granted admin permission on it, so the GITHUB_TOKEN can flip visibility.
+      # Public => anonymous pull by Northflank (no secret), and storage/bandwidth
+      # are free for packages of public repositories.
+      - name: Set package visibility to public
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X PATCH "orgs/${{ github.repository_owner }}/packages/container/${PACKAGE_NAME}" -f visibility=public
+          gh api "orgs/${{ github.repository_owner }}/packages/container/${PACKAGE_NAME}" --jq '.visibility'
+
+      - name: Verify anonymous pull (as Northflank does)
+        run: |
+          docker logout ghcr.io
+          docker manifest inspect "${REGISTRY}/${IMAGE_NAME}:latest" > /dev/null
+          docker manifest inspect "${REGISTRY}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}" > /dev/null
+          echo "anonymous pull OK — package is public"
 
       - name: Inspect published buildpackage
         run: pack buildpack inspect "${REGISTRY}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}"
