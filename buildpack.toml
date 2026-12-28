@@ -19,6 +19,9 @@ include-files = ['buildpack.toml']
 [[order]]
   [[order.group]]
   id = "paketo-buildpacks/cpython"
+  # default pin only — the CI overwrites this with the version resolved from
+  # paketobuildpacks/cpython:latest at publish time (pack requires a concrete
+  # version here, and it must match the cpython bundled in the package)
   version = "1.20.2"
 
   [[order.group]]

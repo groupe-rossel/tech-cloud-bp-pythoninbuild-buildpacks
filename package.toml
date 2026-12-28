@@ -7,8 +7,13 @@
 [buildpack]
 uri = "."
 
+# cpython tracks `latest` ON PURPOSE (no manual version bump to forget): the CI
+# resolves the version behind the `latest` tag at publish time and pins it here
+# (and in buildpack.toml order) before running `pack buildpack package` — pack
+# requires a concrete semver tag/version for packaging. The CPython *runtime*
+# version stays pinned separately via BP_CPYTHON_VERSION (set by the transformer).
 [[dependencies]]
-uri = "docker://docker.io/paketobuildpacks/cpython:1.20.2"
+uri = "docker://docker.io/paketobuildpacks/cpython:latest"
 
 [[dependencies]]
 uri = "./path"

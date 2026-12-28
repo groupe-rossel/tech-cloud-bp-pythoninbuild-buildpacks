@@ -33,7 +33,13 @@ comme un seul buildpack et ne résout pas `paketo-buildpacks/cpython` (erreur
 pourquoi `urn:cnb:registry:paketo-buildpacks/python` fonctionne.
 
 `package.toml` (pattern paketo-buildpacks/python) bundle le composite + cpython
-épinglé + le composant local `./path` :
++ le composant local `./path`. La dépendance cpython référence le tag **`latest`**
+volontairement : la CI résout la version derrière `latest` au moment du publish
+(`pack buildpack inspect docker://docker.io/paketobuildpacks/cpython:latest`) et
+l'épingle dans `package.toml` + `buildpack.toml` avant le `pack buildpack
+package` (pack exige un tag semver concret) — chaque publish embarque donc le
+dernier cpython stable sans bump manuel. La version **runtime** de CPython reste
+épinglée séparément via `BP_CPYTHON_VERSION` (posée par le transformer) :
 
 ```
 pack buildpack package ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks:1.0.0 --config package.toml --publish

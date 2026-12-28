@@ -52,6 +52,19 @@ jobs:
           sudo install -m 0755 pack /usr/local/bin/pack
           pack version
 
+      # package.toml references cpython:latest on purpose (no manual bump to
+      # forget). pack needs a concrete semver, so resolve the version behind
+      # `latest` and pin it in package.toml (dependency) + buildpack.toml (order).
+      - name: Resolve latest paketo-buildpacks/cpython version and pin it
+        id: cpython
+        run: |
+          ver=$(pack buildpack inspect docker://docker.io/paketobuildpacks/cpython:latest | grep 'paketo-buildpacks/cpython' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          echo "paketo-buildpacks/cpython:latest resolves to ${ver}"
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
+          sed -i "s|cpython:latest|cpython:${ver}|" package.toml
+          sed -i "/id = \"paketo-buildpacks\/cpython\"/,+1 s|version = \"[0-9.]*\"|version = \"${ver}\"|" buildpack.toml
+          grep -n 'cpython' package.toml buildpack.toml
+
       - name: Build buildpackage locally (no publish)
         run: pack buildpack package pythoninbuild:validate --config package.toml
 
@@ -77,6 +90,18 @@ jobs:
 
       - name: Login to ghcr.io
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # Same as in validate: package.toml references cpython:latest on purpose;
+      # resolve and pin the concrete version before packing (pack requires semver).
+      - name: Resolve latest paketo-buildpacks/cpython version and pin it
+        id: cpython
+        run: |
+          ver=$(pack buildpack inspect docker://docker.io/paketobuildpacks/cpython:latest | grep 'paketo-buildpacks/cpython' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          echo "paketo-buildpacks/cpython:latest resolves to ${ver}"
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
+          sed -i "s|cpython:latest|cpython:${ver}|" package.toml
+          sed -i "/id = \"paketo-buildpacks\/cpython\"/,+1 s|version = \"[0-9.]*\"|version = \"${ver}\"|" buildpack.toml
+          grep -n 'cpython' package.toml buildpack.toml
 
       - name: Read buildpack version
         id: meta
