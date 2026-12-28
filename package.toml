@@ -13,10 +13,11 @@ uri = "docker://docker.io/paketobuildpacks/cpython:1.20.2"
 [[dependencies]]
 uri = "./path"
 
+# Single target on purpose: pack rejects local uri dependencies (./path) when
+# creating a MULTI-platform package ("uri './path' is not allowed ... use
+# docker://<image> instead"). Northflank builders are linux/amd64.
+# To add another arch, publish ./path as its own buildpackage first and
+# reference it here via docker://ghcr.io/groupe-rossel/...-path:<version>.
 [[targets]]
 os = "linux"
 arch = "amd64"
-
-[[targets]]
-os = "linux"
-arch = "arm64"
