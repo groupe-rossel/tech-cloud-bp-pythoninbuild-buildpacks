@@ -104,7 +104,10 @@ jobs:
       # storage/bandwidth are free for packages of public repositories.
       - name: Generate GitHub App token
         id: apptoken
-        if: ${{ secrets.PYTHONINBUILD_APP_ID != '' && secrets.PYTHONINBUILD_APP_PRIVATE_KEY != '' }}
+        env:
+          # secrets context is not allowed in `if:` — go through env
+          HAS_APP_CREDS: ${{ secrets.PYTHONINBUILD_APP_ID != '' && secrets.PYTHONINBUILD_APP_PRIVATE_KEY != '' }}
+        if: env.HAS_APP_CREDS == 'true'
         uses: actions/create-github-app-token@v2
         with:
           app-id: ${{ secrets.PYTHONINBUILD_APP_ID }}
