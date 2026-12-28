@@ -113,6 +113,8 @@ jobs:
           app-id: ${{ secrets.PYTHONINBUILD_APP_ID }}
           private-key: ${{ secrets.PYTHONINBUILD_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          # App is installed on this repo only (not org-wide) — scope the token
+          repositories: ${{ github.event.repository.name }}
 
       - name: Set package visibility to public
         if: ${{ steps.apptoken.outputs.token != '' }}
