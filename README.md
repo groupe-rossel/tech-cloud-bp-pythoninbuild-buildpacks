@@ -36,7 +36,7 @@ pourquoi `urn:cnb:registry:paketo-buildpacks/python` fonctionne.
 épinglé + le composant local `./path` :
 
 ```
-pack buildpack package ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild:1.0.0 --config package.toml --publish
+pack buildpack package ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks:1.0.0 --config package.toml --publish
 ```
 
 (avec `pack buildpack package` sur pack ≥ 0.36 ; `pack buildpackage` avant. Nécessite
@@ -48,7 +48,7 @@ Un seul locator (le package), placé **avant** le buildpack java :
 
 ```
 buildpackLocators:
-  - "docker://ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild:1.0.0"
+  - "docker://ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks:1.0.0"
   - "urn:cnb:registry:paketo-buildpacks/java"
 ```
 

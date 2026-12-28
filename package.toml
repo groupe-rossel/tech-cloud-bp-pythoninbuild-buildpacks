@@ -1,5 +1,5 @@
 # Buildpackage definition (same pattern as paketo-buildpacks/python).
-# `pack buildpackage ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild:<version> --config package.toml --publish`
+# `pack buildpackage ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks:<version> --config package.toml --publish`
 # bundles the composite AND its members into one OCI image, so a single
 # docker:// locator on Northflank unpacks everything (composite members are
 # NOT resolved from git clones, only from packages/registry).

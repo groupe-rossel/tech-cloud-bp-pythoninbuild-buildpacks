@@ -3,7 +3,7 @@ name: buildpackage
 # Builds the CNB buildpackage (composite + cpython + path component) and publishes
 # it as a multi-arch (linux/amd64, linux/arm64) OCI image on ghcr.io.
 #   - pull_request  : local build only (validation, no publish)
-#   - push to main  : build + publish ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild:<version>
+#   - push to main  : build + publish ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks:<version>
 #   - workflow_dispatch : same as push to main
 
 on:
@@ -28,7 +28,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: groupe-rossel/tech-cloud-bp-pythoninbuild
+  IMAGE_NAME: groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks
   PACK_VERSION: 0.40.6
 
 concurrency:
