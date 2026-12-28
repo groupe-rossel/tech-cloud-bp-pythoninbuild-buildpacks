@@ -95,39 +95,17 @@ jobs:
           docker buildx imagetools create -t "${REGISTRY}/${IMAGE_NAME}:latest" \
             "${REGISTRY}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}"
 
-      # The workflow GITHUB_TOKEN gets HTTP 404 on /orgs/.../packages endpoints
-      # (GitHub App tokens need the org-level "Packages" permission to use them).
-      # So we mint a short-lived token from a GitHub App installed on the org
-      # (secrets PYTHONINBUILD_APP_ID / PYTHONINBUILD_APP_PRIVATE_KEY, app has
-      # org permission "Packages: read and write") — no long-lived PAT.
-      # Public => anonymous pull by Northflank (no secret there), and
-      # storage/bandwidth are free for packages of public repositories.
-      - name: Generate GitHub App token
-        id: apptoken
-        env:
-          # secrets context is not allowed in `if:` — go through env
-          HAS_APP_CREDS: ${{ secrets.PYTHONINBUILD_APP_ID != '' && secrets.PYTHONINBUILD_APP_PRIVATE_KEY != '' }}
-        if: env.HAS_APP_CREDS == 'true'
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.PYTHONINBUILD_APP_ID }}
-          private-key: ${{ secrets.PYTHONINBUILD_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          # App is installed on this repo only (not org-wide) — scope the token
-          repositories: ${{ github.event.repository.name }}
-
-      - name: Set package visibility to public
-        if: ${{ steps.apptoken.outputs.token != '' }}
-        env:
-          GH_TOKEN: ${{ steps.apptoken.outputs.token }}
+      # Package visibility CANNOT be set from CI without a classic PAT:
+      # the GitHub Packages REST endpoints (/orgs/{org}/packages/...) are marked
+      # enabledForGitHubApps=false in the OpenAPI spec and the docs state a
+      # classic PAT (read:packages/write:packages) is required — GITHUB_TOKEN
+      # and GitHub App tokens get HTTP 404 there, by design.
+      # => flip visibility to Public ONCE manually (it persists across publishes):
+      #    repo → Packages → Package settings → Change visibility → Public
+      # The fatal anonymous-pull gate below verifies it on every publish.
+      - name: Remind one-time manual visibility flip
         run: |
-          gh api -X PATCH "orgs/${{ github.repository_owner }}/packages/container/${PACKAGE_NAME}" -f visibility=public
-          gh api "orgs/${{ github.repository_owner }}/packages/container/${PACKAGE_NAME}" --jq '.visibility'
-
-      - name: Remind manual visibility flip when no GitHub App is configured
-        if: ${{ steps.apptoken.outputs.token == '' }}
-        run: |
-          echo "::warning::PYTHONINBUILD_APP_ID/KEY not set — set package ${PACKAGE_NAME} to Public once manually: repo → Packages → Package settings → Change visibility → Public"
+          echo "::warning::Set package ${PACKAGE_NAME} to Public once manually (API not available to Actions tokens): repo → Packages → Package settings → Change visibility → Public"
 
       - name: Verify anonymous pull (as Northflank does)
         run: |
