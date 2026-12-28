@@ -1,8 +1,7 @@
 # tech-cloud-bp-pythoninbuild-buildpacks
 
-Buildpack Rossel qui rend les binaires CPython de `paketo-buildpacks/cpython`
-disponibles sur le `PATH` **pendant la phase de build** (et au launch), sans
-aucun changement dans le code applicatif.
+Composite buildpack Rossel qui rend Python disponible **pendant la phase de build**
+dans une image Java, sans aucun changement dans le code applicatif.
 
 ## Pourquoi
 
@@ -13,33 +12,36 @@ qu'**avant le launch**, jamais pendant le build. Résultat : un build Java
 `Cannot run program "python3"` sur les nouvelles stacks (post Heroku 26 /
 resolute, où l'image de base n'embarque plus Python).
 
-Ce buildpack écrit `env.build/PATH.prepend` (mécanisme CNB natif) pointant vers
-le layer cpython, ce qui rend `python3` visible par les buildpacks suivants
-pendant la phase de build.
+## Composition (composite, pattern tech-cloud-bp-php-buildpacks, api 0.8)
 
-## Utilisation — locators plats (pas de composite)
+`buildpack.toml` (racine) déclare l'ordre :
 
-Northflank résout les `urn:cnb:registry:` uniquement comme locators de haut
-niveau, pas à l'intérieur d'un composite. Le transformer émet donc à plat, dans
-cet ordre :
+1. `paketo-buildpacks/cpython` — résolu par id contre le builder (pas de `uri`,
+   pas de `version` => latest embarqué dans le builder), pour que le layer CPython existe ;
+2. `be.rossel.tech.pythoninbuild.path` (sous-répertoire `path/`, `uri = "./path"`) —
+   écrit `env.build/PATH.prepend` + `PATH.delim` (et `env.launch/...`) pointant vers
+   `/layers/paketo-buildpacks_cpython/cpython/bin`, ce qui rend `python3` visible
+   par les buildpacks suivants **pendant la phase de build** (mécanisme CNB natif
+   `env.build`, appliqué par le lifecycle).
+
+## Utilisation
+
+Un seul locator, placé **avant** le buildpack java :
 
 ```
 buildpackLocators:
-  - "urn:cnb:registry:paketo-buildpacks/cpython"
   - "https://github.com/groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks.git"
   - "urn:cnb:registry:paketo-buildpacks/java"
 ```
 
-(cpython d'abord pour que son layer existe, ce buildpack ensuite, puis java/gradle.)
-
 Via le transformer Northflank : `stackOptions.withPython: true` sur un composant
-`language: java` émet automatiquement ces locators (avant java) plus la variable
-de build `BP_CPYTHON_VERSION`. Voir AB#80099.
+`language: java` émet automatiquement ce locator (avant java) plus la variable de
+build `BP_CPYTHON_VERSION`. Voir AB#80099.
 
 ## Fichiers
 
-- `buildpack.toml` : composant `be.rossel.tech.pythoninbuild`.
-- `bin/detect` : participe toujours (inclus explicitement via les locators).
-- `bin/build` : crée la layer `pythoninbuild` marquée build+launch avec
-  `env.build/PATH.prepend` / `env.launch/PATH.prepend` vers
-  `/layers/paketo-buildpacks_cpython/cpython/bin`.
+- `buildpack.toml` : composite `be.rossel.tech.pythoninbuild` (ordre cpython → path).
+- `path/buildpack.toml` : composant `be.rossel.tech.pythoninbuild.path`.
+- `path/bin/detect` : participe toujours (inclus via le composite).
+- `path/bin/build` : crée la layer `pythoninbuild` marquée build+launch avec
+  `env.build/PATH.prepend` / `env.launch/PATH.prepend` vers le bin du layer cpython.

@@ -1,0 +1,22 @@
+api = "0.8"
+
+[buildpack]
+id = "be.rossel.tech.pythoninbuild.path"
+version = "1.0.0"
+name = "Python available in build (CPython + PATH)"
+
+# Composite, same pattern as tech-cloud-bp-php-buildpacks (api 0.8, groups resolved
+# by id against the builder — no uri on builder-provided buildpacks):
+# 1. paketo-buildpacks/cpython (no version => latest shipped in the builder) so its
+#    layer exists,
+# 2. local ./path component which prepends the cpython bin dir to PATH during the
+#    BUILD phase (env.build/PATH.prepend) — cpython alone only sets PATH via
+#    exec.d at launch, never during build.
+# Use this composite BEFORE the java buildpack.
+[[order]]
+  [[order.group]]
+  id = "paketo-buildpacks/cpython"
+
+  [[order.group]]
+  id = "be.rossel.tech.pythoninbuild.path"
+  uri = "./path"
