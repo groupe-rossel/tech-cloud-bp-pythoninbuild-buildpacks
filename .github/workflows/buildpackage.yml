@@ -3,8 +3,11 @@ name: buildpackage
 # Builds the CNB buildpackage (composite + cpython + path component) and publishes
 # it as a single-platform (linux/amd64) OCI image on ghcr.io.
 #   - pull_request  : local build only (validation, no publish)
-#   - push to main  : build + publish ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild:<version>
+#   - push to main  : build + publish ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks:<version>
 #   - workflow_dispatch : same as push to main
+#   - schedule (weekly, Mon 06:00 UTC) : same as push to main — republishes the
+#     package so it picks up the latest paketo-buildpacks/cpython (tracked via the
+#     `latest` tag, resolved+pin at publish time), even when the repo is unchanged.
 
 on:
   push:
@@ -21,6 +24,8 @@ on:
       - 'path/**'
       - '.github/workflows/buildpackage.yml'
   workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
 
 permissions:
   contents: read
