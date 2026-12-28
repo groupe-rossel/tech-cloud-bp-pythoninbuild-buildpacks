@@ -3,16 +3,12 @@ api = "0.7"
 [buildpack]
 id = "be.rossel.tech.pythoninbuild"
 version = "1.0.0"
-name = "Python available in build (CPython from registry + PATH)"
+name = "Prepend the Paketo CPython bin dir to PATH (build and launch)"
 
-# Composite: CPython (latest from the CNB registry) runs first so its layer
-# exists, then the local path component prepends the cpython bin dir to PATH
-# for the build phase (env.build) and launch. Use BEFORE the java buildpack.
-[[order]]
-  [[order.group]]
-  id = "paketo-buildpacks/cpython"
-  uri = "urn:cnb:registry:paketo-buildpacks/cpython"
+[[targets]]
+os = "linux"
+arch = "amd64"
 
-  [[order.group]]
-  id = "be.rossel.tech.pythoninbuild.path"
-  uri = "./path"
+[[targets]]
+os = "linux"
+arch = "arm64"
