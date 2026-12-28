@@ -28,8 +28,8 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: groupe-rossel/tech-cloud-bp-pythoninbuild
-  PACK_VERSION: 0.40.6
+  IMAGE_NAME: groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks
+  PACK_VERSION: "0.41.0"
 
 concurrency:
   group: buildpackage-${{ github.ref }}
@@ -44,7 +44,9 @@ jobs:
 
       - name: Install pack
         run: |
-          curl -sSL "https://github.com/buildpacks/pack/releases/download/v${PACK_VERSION}/pack-v${PACK_VERSION}-linux-amd64.tgz" -o pack.tgz
+          curl -sSL "https://github.com/buildpacks/pack/releases/download/v${PACK_VERSION}/pack-v${PACK_VERSION}-linux.tgz" -o pack.tgz
+          curl -sSL "https://github.com/buildpacks/pack/releases/download/v${PACK_VERSION}/pack-v${PACK_VERSION}-linux.tgz.sha256" -o pack.tgz.sha256
+          echo "$(cut -d' ' -f1 pack.tgz.sha256)  pack.tgz" | sha256sum -c -
           tar -xzf pack.tgz pack
           sudo install -m 0755 pack /usr/local/bin/pack
           pack version
@@ -65,7 +67,9 @@ jobs:
 
       - name: Install pack
         run: |
-          curl -sSL "https://github.com/buildpacks/pack/releases/download/v${PACK_VERSION}/pack-v${PACK_VERSION}-linux-amd64.tgz" -o pack.tgz
+          curl -sSL "https://github.com/buildpacks/pack/releases/download/v${PACK_VERSION}/pack-v${PACK_VERSION}-linux.tgz" -o pack.tgz
+          curl -sSL "https://github.com/buildpacks/pack/releases/download/v${PACK_VERSION}/pack-v${PACK_VERSION}-linux.tgz.sha256" -o pack.tgz.sha256
+          echo "$(cut -d' ' -f1 pack.tgz.sha256)  pack.tgz" | sha256sum -c -
           tar -xzf pack.tgz pack
           sudo install -m 0755 pack /usr/local/bin/pack
           pack version
