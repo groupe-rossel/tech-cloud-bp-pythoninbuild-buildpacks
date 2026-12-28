@@ -121,7 +121,8 @@ jobs:
 
       - name: Remind manual visibility flip when no GitHub App is configured
         if: ${{ steps.apptoken.outputs.token == '' }}
-        run: echo "::warning::PYTHONINBUILD_APP_ID/KEY not set — set package ${PACKAGE_NAME} to Public once manually: repo → Packages → Package settings → Change visibility → Public"
+        run: |
+          echo "::warning::PYTHONINBUILD_APP_ID/KEY not set — set package ${PACKAGE_NAME} to Public once manually: repo → Packages → Package settings → Change visibility → Public"
 
       - name: Verify anonymous pull (as Northflank does)
         run: |
