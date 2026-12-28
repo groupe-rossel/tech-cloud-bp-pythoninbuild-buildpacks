@@ -63,9 +63,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: validate
     if: github.event_name != 'pull_request'
-    env:
-      # secrets context is not allowed in step `if:` — expose a boolean at job level
-      HAS_PACKAGES_PAT: ${{ secrets.GHCR_PACKAGES_PAT != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -98,26 +95,17 @@ jobs:
           docker buildx imagetools create -t "${REGISTRY}/${IMAGE_NAME}:latest" \
             "${REGISTRY}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}"
 
-      # Package visibility CANNOT be set with GITHUB_TOKEN or a GitHub App token:
-      # the GitHub Packages REST endpoints (/orgs/{org}/packages/...) are marked
-      # enabledForGitHubApps=false in the OpenAPI spec and the docs require a
-      # CLASSIC PAT (scopes read:packages + write:packages) — app tokens get 404
-      # there, by design. So: classic PAT as repo secret GHCR_PACKAGES_PAT if set,
-      # otherwise a one-time manual flip (persists across publishes):
-      #   repo → Packages → Package settings → Change visibility → Public
+      # Package visibility can NO LONGER be set via the REST API: the PATCH
+      # /orgs/{org}/packages/{package_type}/{package_name} endpoint was removed
+      # from the current API (OpenAPI spec + docs apiVersion=2026-03-10 only expose
+      # GET/DELETE/restore/versions) — every token type gets HTTP 404 there.
+      # GitHub App tokens are additionally excluded (enabledForGitHubApps=false).
+      # => visibility is UI-only now: flip to Public ONCE manually (persists across
+      #    publishes): repo → Packages → Package settings → Change visibility → Public
       # The fatal anonymous-pull gate below verifies it on every publish.
-      - name: Set package visibility to public (classic PAT)
-        if: env.HAS_PACKAGES_PAT == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GHCR_PACKAGES_PAT }}
+      - name: Remind one-time manual visibility flip
         run: |
-          gh api -X PATCH "orgs/${{ github.repository_owner }}/packages/container/${PACKAGE_NAME}" -f visibility=public
-          gh api "orgs/${{ github.repository_owner }}/packages/container/${PACKAGE_NAME}" --jq '.visibility'
-
-      - name: Remind one-time manual visibility flip when no PAT is configured
-        if: env.HAS_PACKAGES_PAT != 'true'
-        run: |
-          echo "::warning::GHCR_PACKAGES_PAT not set — set package ${PACKAGE_NAME} to Public once manually: repo → Packages → Package settings → Change visibility → Public"
+          echo "::warning::Package visibility is UI-only since the REST PATCH was removed — set ${PACKAGE_NAME} to Public once: repo → Packages → Package settings → Change visibility → Public"
 
       - name: Verify anonymous pull (as Northflank does)
         run: |
