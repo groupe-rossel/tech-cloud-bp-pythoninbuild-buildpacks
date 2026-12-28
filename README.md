@@ -50,9 +50,10 @@ donc être **public**. Les packages ghcr sont privés par défaut.
 La CI (`buildpackage.yml`) passe le package en public après chaque publish via une
 **GitHub App** (pas de PAT longue durée) :
 
-1. Créer une GitHub App dans l'organisation `groupe-rossel` (ex. `pythoninbuild-ci`),
-   installée sur l'org, avec la permission **organisation** `Packages: Read and write`
-   (+ `Metadata: Read` par défaut).
+1. Créer une GitHub App (ex. `pythoninbuild-ci`), **installée sur ce dépôt uniquement**
+   (pas sur toute l'org), avec la permission **repository** `Packages: Read and write`
+   (+ `Metadata: Read` par défaut). La CI borne le token à ce repo
+   (`repositories:` dans `actions/create-github-app-token`).
 2. Ajouter au repo les secrets `PYTHONINBUILD_APP_ID` et `PYTHONINBUILD_APP_PRIVATE_KEY`.
 3. La CI minte un token éphémère (`actions/create-github-app-token@v2`) et fait
    `PATCH /orgs/groupe-rossel/packages/container/tech-cloud-bp-pythoninbuild-buildpacks`
