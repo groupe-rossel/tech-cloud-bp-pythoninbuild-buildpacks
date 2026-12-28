@@ -42,6 +42,26 @@ pack buildpack package ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild-buildpa
 (avec `pack buildpack package` sur pack ≥ 0.36 ; `pack buildpackage` avant. Nécessite
 un daemon docker + un login registre, typiquement en CI.)
 
+## Visibilité publique du package ghcr (requis pour Northflank)
+
+Northflank fetche le locator `docker://ghcr.io/...` **anonymement** : le package doit
+donc être **public**. Les packages ghcr sont privés par défaut.
+
+La CI (`buildpackage.yml`) passe le package en public après chaque publish via une
+**GitHub App** (pas de PAT longue durée) :
+
+1. Créer une GitHub App dans l'organisation `groupe-rossel` (ex. `pythoninbuild-ci`),
+   installée sur l'org, avec la permission **organisation** `Packages: Read and write`
+   (+ `Metadata: Read` par défaut).
+2. Ajouter au repo les secrets `PYTHONINBUILD_APP_ID` et `PYTHONINBUILD_APP_PRIVATE_KEY`.
+3. La CI minte un token éphémère (`actions/create-github-app-token@v2`) et fait
+   `PATCH /orgs/groupe-rossel/packages/container/tech-cloud-bp-pythoninbuild-buildpacks`
+   avec `visibility=public`, puis vérifie le pull anonyme (gate fatal).
+
+Sans l'app configurée, un warning rappelle de passer le package en public une fois
+manuellement (repo → Packages → Package settings → Change visibility → Public) ;
+la visibilité persiste ensuite entre les publishs.
+
 ## Utilisation
 
 Un seul locator (le package), placé **avant** le buildpack java :
