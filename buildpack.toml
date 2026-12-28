@@ -19,6 +19,7 @@ include-files = ['buildpack.toml']
 [[order]]
   [[order.group]]
   id = "paketo-buildpacks/cpython"
+  version = "1.20.2"
 
   [[order.group]]
   id = "be.rossel.tech.pythoninbuild.path"
