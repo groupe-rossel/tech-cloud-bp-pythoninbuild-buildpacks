@@ -81,8 +81,9 @@ jobs:
         id: meta
         run: echo "version=$(grep -m1 '^version' buildpack.toml | sed 's/.*"\(.*\)".*/\1/')" >> "$GITHUB_OUTPUT"
 
-      # Multi-arch manifest list (targets declared in package.toml: amd64 + arm64).
-      # Northflank builds are linux/amd64 and pull the amd64 variant.
+      # Single-platform (linux/amd64) package: pack rejects the local ./path
+      # dependency when building multi-platform packages. Northflank builds are
+      # linux/amd64, so this matches the target infrastructure.
       - name: Build and publish buildpackage
         run: |
           pack buildpack package "${REGISTRY}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}" \
