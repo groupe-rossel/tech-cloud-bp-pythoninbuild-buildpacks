@@ -47,24 +47,20 @@ un daemon docker + un login registre, typiquement en CI.)
 Northflank fetche le locator `docker://ghcr.io/...` **anonymement** : le package doit
 donc être **public**. Les packages ghcr sont privés par défaut.
 
-La CI (`buildpackage.yml`) passe le package en public après chaque publish via une
-**GitHub App** (pas de PAT longue durée) :
+La visibilité ne peut **pas** être modifiée par l'API depuis Actions :
+les endpoints REST GitHub Packages (`/orgs/{org}/packages/...`) sont marqués
+`enabledForGitHubApps: false` dans le spec OpenAPI, et la doc officielle exige un
+**PAT classique** (`read:packages` / `write:packages`) — `GITHUB_TOKEN` et les
+tokens de GitHub App y répondent **HTTP 404, par design** (vérifié avec la doc
+GitHub via context7 et le spec OpenAPI).
 
-1. Créer une GitHub App (ex. `pythoninbuild-ci`), **installée sur l'organisation
-   `groupe-rossel`** — obligatoire car l'API de visibilité des packages passe par
-   `/orgs/{org}/packages/...`, inaccessible (HTTP 404) à une app installée seulement
-   sur un dépôt. Restreindre l'installation à « Only select repositories » → ce dépôt,
-   avec la permission **organisation** `Packages: Read and write` et la permission
-   **repository** `Metadata: Read`. La CI borne de toute façon le token à ce repo
-   (`repositories:` dans `actions/create-github-app-token`).
-2. Ajouter au repo les secrets `PYTHONINBUILD_APP_ID` et `PYTHONINBUILD_APP_PRIVATE_KEY`.
-3. La CI minte un token éphémère (`actions/create-github-app-token@v2`) et fait
-   `PATCH /orgs/groupe-rossel/packages/container/tech-cloud-bp-pythoninbuild-buildpacks`
-   avec `visibility=public`, puis vérifie le pull anonyme (gate fatal).
+=> **Action manuelle unique** : passer le package en public une fois
+(repo → Packages → `tech-cloud-bp-pythoninbuild-buildpacks` → Package settings →
+Change visibility → Public). La visibilité **persiste entre les publishs**.
 
-Sans l'app configurée, un warning rappelle de passer le package en public une fois
-manuellement (repo → Packages → Package settings → Change visibility → Public) ;
-la visibilité persiste ensuite entre les publishs.
+La CI (`buildpackage.yml`) vérifie ensuite à chaque publish, via un **gate fatal**,
+que le pull anonyme fonctionne (ce que fait Northflank) :
+`docker logout ghcr.io` + `docker manifest inspect ghcr.io/...:latest` sans login.
 
 ## Utilisation
 
