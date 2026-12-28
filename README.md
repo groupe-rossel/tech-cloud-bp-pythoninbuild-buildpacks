@@ -24,13 +24,31 @@ resolute, où l'image de base n'embarque plus Python).
    par les buildpacks suivants **pendant la phase de build** (mécanisme CNB natif
    `env.build`, appliqué par le lifecycle).
 
+## Packaging (buildpackage) — recommandé
+
+Un composite fetché en **git** n'embarque pas ses membres : Northflank le clone
+comme un seul buildpack et ne résout pas `paketo-buildpacks/cpython` (erreur
+`paketo-buildpacks_cpython/buildpack.toml: no such file or directory`). Seuls les
+**packages** (registre CNB ou `docker://`) embarquent composite + membres — c'est
+pourquoi `urn:cnb:registry:paketo-buildpacks/python` fonctionne.
+
+`package.toml` (pattern paketo-buildpacks/python) bundle le composite + cpython
+épinglé + le composant local `./path` :
+
+```
+pack buildpack package ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild:1.0.0 --config package.toml --publish
+```
+
+(avec `pack buildpack package` sur pack ≥ 0.36 ; `pack buildpackage` avant. Nécessite
+un daemon docker + un login registre, typiquement en CI.)
+
 ## Utilisation
 
-Un seul locator, placé **avant** le buildpack java :
+Un seul locator (le package), placé **avant** le buildpack java :
 
 ```
 buildpackLocators:
-  - "https://github.com/groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks.git"
+  - "docker://ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild:1.0.0"
   - "urn:cnb:registry:paketo-buildpacks/java"
 ```
 
