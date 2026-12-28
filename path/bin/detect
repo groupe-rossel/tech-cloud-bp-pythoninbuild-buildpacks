@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
-# Only ever included via the be.rossel.tech.pythoninbuild composite.
-# Always participates.
+# Always participates (included via the pythoninbuild composite / package), and
+# REQUIRES cpython in the build plan (otherwise the detector drops cpython:
+# "provides unused cpython" and the whole group fails detection).
+# launch = true so the cpython layer keeps its canonical path
+# /layers/paketo-buildpacks_cpython/cpython (a build-only layer would be suffixed
+# ".ignore" by the lifecycle).
 set -euo pipefail
+
+cat >> "$CNB_BUILD_PLAN_PATH" <<'EOF'
+[[requires]]
+name = "cpython"
+
+[requires.metadata]
+launch = true
+build = true
+EOF
 
 exit 0
