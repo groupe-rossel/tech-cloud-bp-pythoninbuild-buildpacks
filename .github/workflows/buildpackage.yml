@@ -1,0 +1,93 @@
+name: buildpackage
+
+# Builds the CNB buildpackage (composite + cpython + path component) and publishes
+# it as a multi-arch (linux/amd64, linux/arm64) OCI image on ghcr.io.
+#   - pull_request  : local build only (validation, no publish)
+#   - push to main  : build + publish ghcr.io/groupe-rossel/tech-cloud-bp-pythoninbuild:<version>
+#   - workflow_dispatch : same as push to main
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'buildpack.toml'
+      - 'package.toml'
+      - 'path/**'
+      - '.github/workflows/buildpackage.yml'
+  pull_request:
+    paths:
+      - 'buildpack.toml'
+      - 'package.toml'
+      - 'path/**'
+      - '.github/workflows/buildpackage.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: groupe-rossel/tech-cloud-bp-pythoninbuild
+  PACK_VERSION: 0.40.6
+
+concurrency:
+  group: buildpackage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate buildpackage (local build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install pack
+        run: |
+          curl -sSL "https://github.com/buildpacks/pack/releases/download/v${PACK_VERSION}/pack-v${PACK_VERSION}-linux-amd64.tgz" -o pack.tgz
+          tar -xzf pack.tgz pack
+          sudo install -m 0755 pack /usr/local/bin/pack
+          pack version
+
+      - name: Build buildpackage locally (no publish)
+        run: pack buildpack package pythoninbuild:validate --config package.toml
+
+      - name: Inspect buildpackage
+        run: pack buildpack inspect pythoninbuild:validate
+
+  publish:
+    name: Build and publish buildpackage to ghcr.io
+    runs-on: ubuntu-latest
+    needs: validate
+    if: github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install pack
+        run: |
+          curl -sSL "https://github.com/buildpacks/pack/releases/download/v${PACK_VERSION}/pack-v${PACK_VERSION}-linux-amd64.tgz" -o pack.tgz
+          tar -xzf pack.tgz pack
+          sudo install -m 0755 pack /usr/local/bin/pack
+          pack version
+
+      - name: Login to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Read buildpack version
+        id: meta
+        run: echo "version=$(grep -m1 '^version' buildpack.toml | sed 's/.*"\(.*\)".*/\1/')" >> "$GITHUB_OUTPUT"
+
+      # Multi-arch manifest list (targets declared in package.toml: amd64 + arm64).
+      # Northflank builds are linux/amd64 and pull the amd64 variant.
+      - name: Build and publish buildpackage
+        run: |
+          pack buildpack package "${REGISTRY}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}" \
+            --config package.toml --publish
+
+      - name: Tag as latest
+        run: |
+          docker buildx imagetools create -t "${REGISTRY}/${IMAGE_NAME}:latest" \
+            "${REGISTRY}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}"
+
+      - name: Inspect published buildpackage
+        run: pack buildpack inspect "${REGISTRY}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}"
