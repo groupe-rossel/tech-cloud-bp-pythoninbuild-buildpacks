@@ -47,32 +47,21 @@ un daemon docker + un login registre, typiquement en CI.)
 Northflank fetche le locator `docker://ghcr.io/...` **anonymement** : le package doit
 donc être **public**. Les packages ghcr sont privés par défaut.
 
-La visibilité ne peut **pas** être modifiée avec `GITHUB_TOKEN` ni un token de
-GitHub App : les endpoints REST GitHub Packages (`/orgs/{org}/packages/...`) sont
-marqués `enabledForGitHubApps: false` dans le spec OpenAPI, et la doc officielle
-exige un **PAT classique** (`read:packages` / `write:packages`) — les tokens d'app
-y répondent **HTTP 404, par design** (vérifié via la doc GitHub/context7 et le spec
-OpenAPI). Note : sur un PAT, `packages` est un **scope** (`write:packages`), pas
-une « organization permission » (ça n'existe que pour les GitHub Apps) ; les
-PAT fine-grained ne sont pas supportés par l'API Packages.
+La visibilité d'un package ne peut **plus être modifiée par l'API REST** : le
+`PATCH /orgs/{org}/packages/{package_type}/{package_name}` a été retiré de l'API
+actuelle (spec OpenAPI courant + doc REST `apiVersion=2026-03-10` : seuls
+GET / DELETE / restore / versions existent sur ces paths) — tout token y obtient
+**HTTP 404** (y compris les PAT classiques ; les tokens de GitHub App sont en plus
+exclus via `enabledForGitHubApps: false`). Vérifié via context7 + spec OpenAPI.
 
-=> **Secret de repo : `GHCR_PACKAGES_PAT`** — PAT **classique** d'un compte ayant
-admin sur le package (ex. org owner), scopes `read:packages` + `write:packages` :
+=> **Action manuelle unique** : passer le package en public dans l'UI
+(repo → Packages → `tech-cloud-bp-pythoninbuild-buildpacks` → Package settings →
+Change visibility → Public). La visibilité **persiste entre les publishs**.
 
-```bash
-gh secret set GHCR_PACKAGES_PAT --repo groupe-rossel/tech-cloud-bp-pythoninbuild-buildpacks
-# coller le PAT classique à l'invite
-```
-
-La CI (`buildpackage.yml`) fait alors le
-`PATCH /orgs/groupe-rossel/packages/container/tech-cloud-bp-pythoninbuild-buildpacks`
-avec `visibility=public` après chaque publish. Sans le secret, un warning rappelle
-le **flip manuel unique** (repo → Packages → Package settings → Change visibility →
-Public ; la visibilité persiste entre les publishs).
-
-Dans tous les cas, un **gate fatal** vérifie à chaque publish que le pull anonyme
-fonctionne (ce que fait Northflank) :
-`docker logout ghcr.io` + `docker manifest inspect ghcr.io/...:latest` sans login.
+La CI (`buildpackage.yml`) émet un warning rappelant ce flip manuel, puis applique
+un **gate fatal** à chaque publish : pull anonyme (ce que fait Northflank) via
+`docker logout ghcr.io` + `docker manifest inspect ghcr.io/...:latest` et `:1.0.0`
+sans login — le run échoue si le package n'est pas public.
 
 ## Utilisation
 
