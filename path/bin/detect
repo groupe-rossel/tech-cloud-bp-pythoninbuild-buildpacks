@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Only ever included via the be.rossel.tech.pythoninbuild composite.
+# Always participates.
+set -euo pipefail
+
+exit 0

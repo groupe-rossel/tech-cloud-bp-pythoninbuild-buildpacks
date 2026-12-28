@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Exposes the CPython binaries installed by paketo-buildpacks/cpython on the PATH
+# during the BUILD phase (and launch), so build-time tools (e.g. a Gradle Exec
+# task calling `python3`) can use them.
+#
+# Why this buildpack exists: paketo-buildpacks/cpython only sets PYTHONPATH in
+# env.build and adds its bin dir to PATH via exec.d, which the lifecycle runs
+# BEFORE LAUNCH only — never during the build phase. A buildpack that writes
+# env.build/PATH.prepend is the CNB-native way to make a tool available to
+# subsequent buildpacks while they build.
+#
+# Ordering requirement: paketo-buildpacks/cpython MUST run before this
+# buildpack (so its layer exists), and this buildpack MUST run before the
+# buildpack that compiles the app (e.g. paketo-buildpacks/java -> gradle).
+set -euo pipefail
+
+LAYERS_DIR="$1"
+LAYER_DIR="$LAYERS_DIR/pythoninbuild"
+CPYTHON_BIN="/layers/paketo-buildpacks_cpython/cpython/bin"
+
+if [[ ! -d "$CPYTHON_BIN" ]]; then
+  echo "-----> ERROR: CPython layer not found at $CPYTHON_BIN"
+  echo "-----> paketo-buildpacks/cpython must run before be.rossel.tech.pythoninbuild"
+  exit 1
+fi
+
+mkdir -p "$LAYER_DIR/env.build" "$LAYER_DIR/env.launch"
+
+# Mark the layer as build + launch so env.build applies to subsequent buildpacks.
+touch "$LAYER_DIR/build.toml" "$LAYER_DIR/launch.toml"
+
+# Prepend the CPython bin dir to PATH for subsequent buildpacks (build phase)
+# and at launch. Delimiter ':' per CNB env modification rules.
+printf '%s' "$CPYTHON_BIN" > "$LAYER_DIR/env.build/PATH.prepend"
+printf ':' > "$LAYER_DIR/env.build/PATH.delim"
+printf '%s' "$CPYTHON_BIN" > "$LAYER_DIR/env.launch/PATH.prepend"
+printf ':' > "$LAYER_DIR/env.launch/PATH.delim"
+
+echo "-----> CPython bin dir prepended to PATH (build + launch): $CPYTHON_BIN"
